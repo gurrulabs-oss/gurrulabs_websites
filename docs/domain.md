@@ -15,7 +15,7 @@ https://www.gurrulabs.com (GitHub Pages; `gurrulabs.com` redirects to `www`). Se
 | Pulse | `com.gurrulabs.pulse` | live on Play | `pulse` · `~/AndroidStudioProjects/TimeMaster` | first full page (`/pulse`), browser mini-tests as hook |
 | Raffy | `com.gurrulabs.raffy` | live on Play | `raffy-app`, `raffy-web` | card linking to raffyparenting.com (its own SEO site) |
 | Cyberpunk Detective | `com.gurrulabs.miniaicrimes` | live on Play | `cyberpunk-detective` · `~/AndroidStudioProjects/miniaicrimes` | card + page |
-| Lull | `com.gurrulabs.lull` | on Play (2026-11-25) | `lull` · `~/Desktop/Personal/lull` | card + app page with the Play CTA; pages en/es/fr/pt/de/it (de/it link home, other apps and footer to the EN pages) |
+| Lull | `com.gurrulabs.lull` | on Play (2026-11-25) | `lull` · `~/Desktop/Personal/lull` | card + app page with the Play CTA; pages en/es/fr/pt/de/it (de/it link home, other apps and footer to the EN pages); 5 guides en/es/fr/pt (T-012), each with 3 Play badges linking `https://play.google.com/store/apps/details?id=com.gurrulabs.lull` (`script.js` adds the referrer) |
 
 Not on the site: Lumen (personal TV launcher), El Feed, RadarMotor (newsletter), SantaFe, Precios.
 Play URL: `https://play.google.com/store/apps/details?id=<package>`.
@@ -37,9 +37,11 @@ Play URL: `https://play.google.com/store/apps/details?id=<package>`.
     even though URLs are translated), `home` for the locale root.
   - `Gurrulabs Web - Download Button Clicked` on any Play link, props `app` (`data-app`), `cta` (`data-cta`),
     `locale`, `page` (slug), `result` (only on test result links, `"<verdict> <score>"`).
+    Lull guides (T-012) use `cta` = `lull_guide_mid` (mid-article row), `lull_guide_rail` (desktop "On this page" card), `lull_guide_band`
+    (end band), always with `data-app="lull"`.
   - `Gurrulabs Web - Internal Link Clicked` on a link to this site (Play links excluded), props `page`, `locale`, `to`
     (target page id from the `<script id="pages">` path → id map that `build.mjs` puts in every head; same-page `#` links =
-    `page`; unmapped path = `unknown`), `zone` (`header|breadcrumb|footer|game`, else the enclosing `<section>`'s id or
+    `page`; unmapped path = `unknown`), `zone` (`header|breadcrumb|footer|rail|game`, else the enclosing `<section>`'s id or
     first class, e.g. `p-hero`, `blk`, `guides`, or `body`).
   - `Gurrulabs Web - Source Clicked` on an http(s) link inside `.sources`, props `page`, `locale`, `domain` (hostname).
   - `Gurrulabs Web - Language Changed` on a switcher link to another locale, props `from`, `to` (`en|es|fr|pt`), `page`.

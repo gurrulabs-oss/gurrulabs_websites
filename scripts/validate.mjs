@@ -25,6 +25,7 @@ const h1Text = html => { const m = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/); re
 const ldBlocks = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => { try { return JSON.parse(m[1]); } catch (e) { return { error: e.message }; } });
 const hrefs = html => [...html.matchAll(/\shref="(\/[^"/][^"]*|\/)"/g)].map(m => m[1]);
 const fileOfHref = h => { const p = h.split('#')[0].split('?')[0]; return p.endsWith('/') ? p.slice(1) + 'index.html' : p.slice(1); };
+const SOURCES_RE = /<section class="sources[" ][\s\S]*?<\/section>/; // the Sources section (Lull guides add the class lg-src)
 const times = html => [...html.matchAll(/<time datetime="(\d{4}-\d{2}-\d{2})"/g)].map(m => m[1]);
 
 // Self-check of the helpers
@@ -42,6 +43,7 @@ assert.deepEqual(hrefs('<a href="/en/">x</a><a href="//cdn/x">y</a><a href="http
 assert.equal(fileOfHref('/'), 'index.html');
 assert.equal(fileOfHref('/en/pulse/#sources'), 'en/pulse/index.html');
 assert.equal(fileOfHref('/assets/a.webp?x=1'), 'assets/a.webp');
+assert.ok(SOURCES_RE.test('<section class="sources lg-src" id="sources"></section>') && SOURCES_RE.test('<section class="sources"></section>') && !SOURCES_RE.test('<section class="sourcesx"></section>'));
 assert.deepEqual(times('<time datetime="2026-11-05">5 Nov</time><time datetime="bad">'), ['2026-11-05']);
 
 // Every page is tracked (docs/domain.md Measurement): <body data-page="<slug>" data-locale="<dir>"> and /script.js.
@@ -98,7 +100,7 @@ for (const { p, loc, own, shown, html, alts } of pages) {
   const untracked = tracked(html, p.dataPage, loc);
   if (untracked) f(untracked);
   // Play links in .sources are citations of store listings, not install CTAs
-  for (const a of tags(html.replace(/<section class="sources"[\s\S]*?<\/section>/, ''), /<a\b[^>]*play\.google\.com[^>]*>/g))
+  for (const a of tags(html.replace(SOURCES_RE, ''), /<a\b[^>]*play\.google\.com[^>]*>/g))
     if (!attr(a, 'data-cta') || !attr(a, 'data-app')) f(`Play link without data-cta/data-app: ${a.slice(0, 120)}`);
   if (/mixpanel/i.test(html)) f('mixpanel referenced in HTML (must live only in script.js behind the gate)');
   // p.listing: comparison page quoting Play price/ads labels; cure/eliminate/F1 stay banned there too
@@ -132,7 +134,15 @@ for (const { p, loc, own, shown, html, alts } of pages) {
     }
   }
 
-  // New app pages: FAQPage JSON-LD = visible FAQ, ≥ 3 internal links; Lull: Play link, sources, wording rules outside the disclaimer
+  // Every Lull page (app page and guides): a Play link to com.gurrulabs.lull with data-cta and data-app="lull"; the Lull wording rules
+  // on the visible text outside the disclaimer (.disc / .lg-disc) and the Sources list (verbatim titles may say therapy/treatment)
+  if (p.app === 'lull') {
+    if (!tags(html, /<a\b[^>]*play\.google\.com\/store\/apps\/details\?id=com\.gurrulabs\.lull"[^>]*>/g).some(a => attr(a, 'data-cta') && attr(a, 'data-app') === 'lull')) f('Lull Play link (com.gurrulabs.lull with data-cta and data-app="lull") missing');
+    const w = text(html.replace(/<p class="(?:lg-)?disc">[\s\S]*?<\/p>/g, '').replace(SOURCES_RE, '')).match(LULL_BANNED);
+    if (w) f(`Lull wording rule: "${w[0]}" (only the disclaimer and source titles may say treat)`);
+  }
+
+  // New app pages: FAQPage JSON-LD = visible FAQ, ≥ 3 internal links; Lull: its 2 doi.org sources
   if (p.type === 'app' && p.id !== 'pulse') {
     const faq = of('FAQPage'), shownFaq = [...html.matchAll(/<details[^>]*><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p>/g)].map(m => [unesc(m[1]), unesc(m[2])]);
     if (!faq) f('JSON-LD FAQPage missing');
@@ -141,17 +151,12 @@ for (const { p, loc, own, shown, html, alts } of pages) {
     const internal = new Set(hrefs(main).map(h => h.split('#')[0]).filter(h => h.endsWith('/') && h !== shown && existsSync(fileOfHref(h))));
     if (internal.size < 3) f(`app page has ${internal.size} internal links to other pages (needs ≥ 3)`);
     if (!times(html).length) f('no visible publish/update date (<time datetime>)');
-    if (p.id === 'lull') {
-      if (!tags(html, /<a\b[^>]*play\.google\.com\/store\/apps\/details\?id=com\.gurrulabs\.lull"[^>]*>/g).some(a => attr(a, 'data-cta') && attr(a, 'data-app') === 'lull')) f('Lull Play link (com.gurrulabs.lull with data-cta and data-app="lull") missing');
-      if (tags(html.match(/<section class="sources"[\s\S]*?<\/section>/)?.[0] || '', /\shref="https:\/\/doi\.org\/[^"]+"/g).length < 2) f('Lull needs its 2 doi.org sources in .sources');
-      const w = text(html.replace(/<p class="disc">[\s\S]*?<\/p>/, '')).match(LULL_BANNED);
-      if (w) f(`Lull wording rule: "${w[0]}" (only the disclaimer may say treat)`);
-    }
+    if (p.id === 'lull' && tags(html.match(SOURCES_RE)?.[0] || '', /\shref="https:\/\/doi\.org\/[^"]+"/g).length < 2) f('Lull needs its 2 doi.org sources in .sources');
   }
 
   // Content pages: sources, dates, internal links, link to their app page
   if (['test', 'guide', 'challenge'].includes(p.type)) {
-    const src = html.match(/<section class="sources"[\s\S]*?<\/section>/)?.[0] || '';
+    const src = html.match(SOURCES_RE)?.[0] || '';
     const n = tags(src, /\shref="https:\/\/[^"]+"/g).length;
     if (n < 3) f(`content page has ${n} source links in .sources (needs ≥ 3)`);
     if (!times(html).length) f('no visible publish/update date (<time datetime>)');
