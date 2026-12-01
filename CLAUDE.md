@@ -44,7 +44,8 @@ One folder per locale with one subfolder per app (`/en/`, `/en/pulse/`), shared 
   gate on the exact production hostname in code. Never fire test events at the shared project.
 - App facts (store texts, screenshots, colours, package ids, claims allowed) come from that app's Lead or repo,
   never invented. In tickets you can ask related Leads (pulse, raffy-app, raffy-web, cyberpunk-detective, lull, ...).
-- Lull is on Google Play (`com.gurrulabs.lull`) and its pages carry the Play CTA; never "cure"/"eliminate" tinnitus wording.
+- Lull is on Google Play (`com.gurrulabs.lull`) and its pages (app page + 5 guides, copy in `scripts/lull-content.mjs`, look in `lull.css`)
+  carry the Play badge; never "cure"/"eliminate"/"treat"/"reduce" tinnitus wording, Lull is never a therapy, patterns are association only.
 - Health/medical claims for any app: educational, no promises.
 - Never touch: other projects' repos (read only, or ask their Lead), secrets/tokens other than the public
   Mixpanel token, `.lead/tickets/T-*.md` in commits.

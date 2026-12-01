@@ -9,7 +9,7 @@
 //   mode      test pages: the game panel's data-mode (default: react for tests, exact for challenges)
 //   card      content pages: [icon, Pulse mode colour] of its link card; registry order = card and footer order
 //   listing   optional: the page quotes Play listings (price/ads labels), so the validator allows "free"/"no ads" words there
-//   locales   optional: this page's own locale list (default LOCALES); Lull also ships de and it
+//   locales   optional: this page's own locale list (default LOCALES); the Lull app page also ships de and it (its guides do not)
 //   llms      optional EN one-liner for /llms.txt (facts only). llms.txt lists the EN URL of every page; the validator
 //             treats a page as "in llms.txt" when its EN URL is listed (locale roots are listed under Optional).
 export const SITE = 'https://www.gurrulabs.com';
@@ -17,6 +17,9 @@ export const LOCALES = ['en', 'es', 'fr', 'pt'];
 export const HREFLANG = { en: 'en', es: 'es', fr: 'fr', pt: 'pt-BR', de: 'de', it: 'it' };
 import { PAGES as CP } from './cyberpunk-content.mjs'; // the Cyberpunk page slugs live with their copy (one place per locale)
 const slugs = k => Object.fromEntries(LOCALES.map(l => [l, CP[l][k].slug]));
+import { GUIDES as LG } from './lull-content.mjs'; // the Lull guide slugs live with their copy too (T-012)
+const lslugs = id => Object.fromEntries(LOCALES.map(l => [l, LG[l][id].slug]));
+const L = '2026-12-01'; // T-012 (Lull guides + the app page's Guides block)
 
 const Z = '2026-11-24'; // T-011 (Cyberpunk mini case + riddles)
 const D = '2026-11-05', N = '2026-11-11', X = '2026-11-18', Y = '2026-11-20'; // X = T-025 (improve guide + its back-links), Y = T-026 (caffeine guide) and T-027 (sports guide), each with its back-links
@@ -31,8 +34,19 @@ export const PAGES = [
     llms: 'Browser detective game: one case, "Blackout at Hawk Tower", about 8 minutes. Search the scene for 5 clues, catch the lie of each of 3 suspects by presenting the clue that contradicts it, then complete a who, how and why sentence. A case from the Cyberpunk Detective app.' },
   { id: 'cyberpunk-riddles', app: 'cyberpunk-detective', type: 'guide', published: Z, modified: Z, dataPage: 'cyberpunk-riddles', slug: slugs('riddles'),
     llms: 'Guide: 10 original murder mystery riddles in three levels (easy, medium, hard), each solvable from its own text, with the answer one tap away.' },
-  { id: 'lull', app: 'lull', type: 'app', published: D, modified: '2026-11-25', dataPage: 'lull', locales: ['en', 'es', 'fr', 'pt', 'de', 'it'],
+  { id: 'lull', app: 'lull', type: 'app', published: D, modified: L, dataPage: 'lull', locales: ['en', 'es', 'fr', 'pt', 'de', 'it'],
     llms: 'Android wellness app (not a medical device) on Google Play with sleep sounds tuned to your pitch and a daily check-in for people with tinnitus; also in German and Italian.' },
+  // Lull guides (T-012): en es fr pt only; id = dataPage; registry order = footer and sibling order
+  { id: 'lull-sleep-guide', app: 'lull', type: 'guide', published: L, modified: L, dataPage: 'lull-sleep-guide', slug: lslugs('sleep'),
+    llms: 'Guide: how to sleep with tinnitus. A soft steady sound a little quieter than the tinnitus, the same wind-down every night, getting up after about 20 minutes awake, timer or all-night sound, when to see a doctor; about 14% of adults have tinnitus (Jarach et al. 2022); with sources.' },
+  { id: 'lull-sounds-guide', app: 'lull', type: 'guide', published: L, modified: L, dataPage: 'lull-sounds-guide', slug: lslugs('sounds'),
+    llms: 'Guide: white noise and other sounds for tinnitus (white, pink, brown noise, rain, fans, quiet music), why a volume a little below the tinnitus is the usual advice, and what reviews show about sound alone; with sources.' },
+  { id: 'lull-night-guide', app: 'lull', type: 'guide', published: L, modified: L, dataPage: 'lull-night-guide', slug: lslugs('night'),
+    llms: 'Guide: why tinnitus seems worse at night: a quiet room, attention turning inward, lying still, tiredness and worry about sleep; what is known about each; with sources.' },
+  { id: 'lull-spikes-guide', app: 'lull', type: 'guide', published: L, modified: L, dataPage: 'lull-spikes-guide', slug: lslugs('spikes'),
+    llms: 'Guide: tinnitus spikes. Suspected triggers (sleep, stress, caffeine, loud noise) and their mixed evidence, a printable daily log, reading a log as association not cause, and when a spike needs a doctor; with sources.' },
+  { id: 'lull-earbuds-guide', app: 'lull', type: 'guide', published: L, modified: L, dataPage: 'lull-earbuds-guide', slug: lslugs('earbuds'),
+    llms: 'Guide: sleeping with sound for tinnitus: bedside speaker, pillow speaker, sleep headband and sleep earbuds, pros and cons without brands, and safe volume by the WHO-ITU standard (80 dB for up to 40 hours a week for adults, time halves every 3 dB; 8 h a night is 56 h a week); with sources.' },
   { id: 'reaction-test', app: 'pulse', type: 'test', published: D, modified: Y, dataPage: 'pulse-reaction-test', card: ['reaction', 'm-reaction'],
     slug: { en: 'reaction-time-test', es: 'test-tiempo-de-reaccion', fr: 'test-temps-de-reaction', pt: 'teste-tempo-de-reacao' },
     llms: 'Browser reaction time test: tap when the lights go out; the result is in seconds (perfect up to 0.30 s, pass under 0.40 s).' },
