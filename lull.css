@@ -387,3 +387,175 @@ html.js .lg-diary:not(.in) .lg-day::before { transform: scaleY(0); } html.js .lg
 /* print needs script.js */
 html:not(.js) .lg-sec { display: none; }
 
+
+/* ═══ T-039: CBT page, 8-week program and week 1 lessons (mockup .lead/designs/T-039/mock.css) + the bottom Play banner on every Lull page ═══ */
+/* ---------- kicker over a short H1 (keeps the dropped keyword) ---------- */
+.lg-kick { font: 600 13px/1.3 Atkinson, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+
+.lg-prose .lg-rel { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- lesson series nav ---------- */
+.lg-ser { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 22px; font-size: 14px; color: #A8999D; }
+.lg-ser ol { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.lg-ser li a, .lg-ser li span { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid #3A2F3E; color: #CDBFC0; text-decoration: none; font-size: 13px; }
+.lg-ser li a:hover { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: #F3EAE4; }
+.lg-ser li [aria-current] { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: #F3EAE4; }
+
+/* ---------- shared instrument frame (same shell as .lg-room) ---------- */
+.lg-inst { position: relative; margin: 28px 0 0; border: 1px solid #3A2F3E; border-radius: 20px; padding: 22px 22px 18px;
+  background: radial-gradient(120% 90% at 20% 0%, color-mix(in srgb, #F0B48A 7%, transparent), transparent 60%), #1d1622; }
+.lg-inst .tag { position: absolute; top: 14px; right: 16px; font-size: 12px; color: #A8999D; }
+.lg-inst h3 { font: 400 19px/1.3 Fraunces, serif; margin: 0 0 14px; color: #F3EAE4; }
+
+/* ---------- A. loudness vs bother ---------- */
+.lg-lb { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: end; height: 210px; padding: 12px 8px 0; border-bottom: 1px solid #3A2F3E; }
+.lg-lb > div { display: grid; grid-template-rows: 1fr auto; height: 100%; justify-items: center; }
+.lg-lb .bar { align-self: end; width: min(120px, 70%); border-radius: 12px 12px 0 0; height: calc(var(--h) * 10%);
+  transition: height 1.2s cubic-bezier(.45,0,.55,1); position: relative; }
+.lg-lb .ld .bar { background: color-mix(in srgb, #F0B48A 26%, transparent); border: 1px solid color-mix(in srgb, #F0B48A 55%, transparent); border-bottom: 0; }
+.lg-lb .bt .bar { background: color-mix(in srgb, #C9B6E4 26%, transparent); border: 1px solid color-mix(in srgb, #C9B6E4 55%, transparent); border-bottom: 0; }
+.lg-lb .bar b { position: absolute; top: -30px; left: 0; right: 0; text-align: center; font: 300 24px/1 Fraunces, serif; color: #F3EAE4; }
+.lg-lb .ld .bar b small, .lg-lb .bt .bar b small { font-size: 13px; color: #A8999D; }
+.lg-lbl { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; text-align: center; font-size: 14px; color: #CDBFC0; padding-top: 10px; }
+.lg-lbl span:first-child { color: #F0B48A; } .lg-lbl span:last-child { color: #C9B6E4; }
+.lg-lbl small { display: block; color: #A8999D; font-size: 12px; }
+.lg-lock { width: 12px; height: 12px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- B. the circle ---------- */
+.lg-loop { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 26px; align-items: center; }
+.lg-loop svg { width: 100%; height: auto; overflow: visible; }
+.lg-loop .arc { fill: none; stroke: #A8999D; stroke-opacity: .55; stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 0; }
+html.js .lg-loop:not(.in) .arc { stroke-dashoffset: 1; }
+.lg-loop.in .arc { transition: stroke-dashoffset .9s cubic-bezier(.22,1,.36,1); transition-delay: calc(var(--k) * .9s + .3s); }
+.lg-loop .nd { cursor: pointer; }
+.lg-loop .nd circle { fill: #221B25; stroke: var(--c); stroke-width: 1.6; transition: fill .3s; }
+.lg-loop .nd text { fill: #F3EAE4; font: 14px Atkinson, sans-serif; text-anchor: middle; pointer-events: none; }
+.lg-loop .nd[aria-pressed="true"] circle { fill: color-mix(in srgb, var(--c) 22%, #221B25); stroke-width: 2.4; }
+.lg-loop .nd:focus-visible { outline: none; } .lg-loop .nd:focus-visible circle { stroke-width: 3; }
+.lg-loop .lg-si { opacity: 0; transition: opacity .4s; }
+.lg-loop.lg-stepon .lg-si { opacity: 1; }
+.lg-loop .lg-si circle { fill: #A8D5B0; } .lg-loop .lg-si text { fill: #A8D5B0; font: 12px Atkinson, sans-serif; }
+.lg-loopx b { display: block; font: 400 20px/1.3 Fraunces, serif; color: #F3EAE4; margin-bottom: 6px; }
+.lg-loopx p { margin: 0 0 14px; color: #CDBFC0; }
+.lg-tgl { font: 14px Atkinson, sans-serif; color: #A8D5B0; background: none; border: 1px solid color-mix(in srgb, #A8D5B0 40%, transparent);
+  border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.lg-tgl[aria-pressed="true"] { background: color-mix(in srgb, #A8D5B0 14%, transparent); }
+
+/* ---------- C. tense and release ---------- */
+.lg-tr { display: grid; gap: 14px; margin-top: 22px; }
+.lg-prose .lg-steps { margin-top: 18px; }
+.lg-trbar { display: grid; grid-template-columns: 5fr 35fr; height: 46px; border-radius: 12px; overflow: hidden; border: 1px solid #3A2F3E; position: relative; }
+.lg-trbar span { display: flex; align-items: center; padding: 0 12px; font-size: 14px; }
+.lg-trbar .t { background: color-mix(in srgb, #F0B48A 26%, transparent); color: #F0B48A; padding: 0 6px; justify-content: center; }
+.lg-trbar .r { background: color-mix(in srgb, #C9B6E4 14%, transparent); color: #C9B6E4; }
+.lg-trbar i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #F3EAE4; left: calc(var(--p) * 1%); border-radius: 2px; }
+.lg-trax { display: flex; justify-content: space-between; font-size: 12px; color: #A8999D; }
+.lg-groups { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 4px 0 0; padding: 0; counter-reset: g; }
+.lg-groups li { counter-increment: g; font-size: 13px; color: #CDBFC0; border: 1px solid #3A2F3E; border-radius: 999px; padding: 4px 10px; transition: all .35s; }
+.lg-groups li::before { content: counter(g) " "; color: #A8999D; }
+.lg-groups li.on { color: #F3EAE4; border-color: color-mix(in srgb, #F0B48A 55%, transparent); background: color-mix(in srgb, #F0B48A 12%, transparent); }
+.lg-ladder { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); align-items: end; gap: 10px; height: 150px; margin-top: 8px; }
+.lg-ladder div { border-radius: 10px 10px 0 0; background: color-mix(in srgb, #C9B6E4 16%, transparent); border: 1px solid color-mix(in srgb, #C9B6E4 40%, transparent);
+  border-bottom: 0; height: var(--h); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; font-size: 13px; color: #CDBFC0; }
+.lg-ladder div:first-child { background: color-mix(in srgb, #F0B48A 18%, transparent); border-color: color-mix(in srgb, #F0B48A 50%, transparent); }
+.lg-ladder b { font: 300 20px/1.1 Fraunces, serif; color: #F3EAE4; }
+
+/* ---------- D. eight weeks ---------- */
+.lg-wkx { margin-top: 16px; display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 20px; }
+.lg-wkx h4 { font: 400 22px/1.25 Fraunces, serif; margin: 0 0 6px; color: #F3EAE4; }
+.lg-wkx p { margin: 0 0 10px; color: #CDBFC0; }
+.lg-wkx dl { margin: 0; display: grid; gap: 8px; font-size: 14px; }
+.lg-wkx dt { color: #A8999D; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.lg-wkx dd { margin: 0; color: #F3EAE4; }
+.lg-pill { display: inline-block; font-size: 12px; border-radius: 999px; padding: 2px 9px; border: 1px solid; }
+.lg-pill.f { color: #A8D5B0; border-color: color-mix(in srgb, #A8D5B0 45%, transparent); }
+.lg-pill.p { color: #C9B6E4; border-color: color-mix(in srgb, #C9B6E4 45%, transparent); }
+
+/* threads (gantt) */
+.lg-thr { display: grid; grid-template-columns: 112px repeat(8, minmax(0,1fr)); gap: 6px 4px; align-items: center; font-size: 13px; }
+.lg-thr .h { color: #A8999D; text-align: center; font-size: 12px; }
+.lg-thr .n { color: #CDBFC0; }
+.lg-thr .s { height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--c) 30%, transparent); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+  transform-origin: left; }
+html.js .rvon.lg-thr:not(.in) .s { transform: scaleX(0); }
+.rvon.lg-thr.in .s { transition: transform .9s cubic-bezier(.22,1,.36,1); transition-delay: calc(var(--r) * .12s); }
+
+/* three kinds of day */
+.lg-days3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 0; border-top: 1px solid #3A2F3E; }
+.lg-days3 > div { padding: 16px 16px 4px 0; }
+.lg-days3 > div + div { border-left: 1px solid #3A2F3E; padding-left: 16px; }
+.lg-days3 b { display: block; font: 400 19px/1.3 Fraunces, serif; color: #F3EAE4; }
+.lg-days3 .m { font: 300 30px/1.1 Fraunces, serif; color: var(--c); display: block; margin: 6px 0; }
+.lg-days3 .m small { font-size: 14px; color: #A8999D; }
+.lg-days3 p { font-size: 15px; color: #CDBFC0; margin: 0; }
+
+/* ways to do CBT (comparison columns) */
+.lg-ways { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border: 1px solid #3A2F3E; border-radius: 16px; overflow: hidden; }
+.lg-ways > div { padding: 16px; }
+.lg-ways > div + div { border-left: 1px solid #3A2F3E; }
+.lg-ways > div.me { background: color-mix(in srgb, #F0B48A 7%, transparent); }
+.lg-ways b { display: block; font: 400 18px/1.3 Fraunces, serif; color: #F3EAE4; margin-bottom: 4px; }
+.lg-ways .ev { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #A8999D; margin: 6px 0 10px; }
+.lg-ways .pips { display: inline-flex; gap: 3px; } .lg-ways .pips i { width: 7px; height: 7px; border-radius: 50%; background: #3A2F3E; }
+.lg-ways .pips i.on { background: #A8D5B0; }
+.lg-ways p { font-size: 15px; color: #CDBFC0; margin: 0; }
+.lg-ways .me-l { display: inline-block; font-size: 12px; color: #F0B48A; margin-bottom: 6px; }
+
+/* "Your circle" exercise */
+.lg-form { border: 1px solid #3A2F3E; border-radius: 16px; padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.lg-form label { display: grid; gap: 6px; font-size: 14px; color: #CDBFC0; }
+.lg-form label b { color: #F3EAE4; font-weight: 400; font-family: Fraunces, serif; font-size: 17px; }
+.lg-form textarea::placeholder { color: #A8999D; opacity: .8; }
+.lg-form textarea { font: 15px/1.5 Atkinson, sans-serif; color: #F3EAE4; background: #17121A; border: 1px solid #3A2F3E; border-radius: 10px; padding: 10px; min-height: 72px; resize: vertical; }
+.lg-form textarea:focus-visible { outline: 2px solid #F0B48A; outline-offset: 1px; }
+.lg-form .foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: #A8999D; }
+.lg-form .foot button { font: 14px Atkinson, sans-serif; background: none; color: #CDBFC0; border: 1px solid #3A2F3E; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+
+/* "In the app" box: text only (no app captures on these pages) */
+.lg-app { border: 1px solid #3A2F3E; border-radius: 18px; padding: 18px 20px; }
+.lg-app b { font: 400 20px/1.3 Fraunces, serif; color: #F3EAE4; display: block; margin-bottom: 6px; }
+.lg-app p { margin: 0; }
+.lg-app ul { margin: 8px 0 0; padding-left: 18px; color: #CDBFC0; font-size: 15px; }
+
+/* steps (numbered, not paragraphs) */
+.lg-steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 14px; }
+.lg-steps li { counter-increment: s; display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 12px; }
+.lg-steps li::before { content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, #F0B48A 50%, transparent); color: #F0B48A; font: 300 16px Fraunces, serif; }
+.lg-steps b { color: #F3EAE4; font-weight: 400; font-family: Fraunces, serif; font-size: 18px; display: block; }
+.lg-steps p { margin: 2px 0 0; color: #CDBFC0; }
+
+@media (max-width: 760px) {
+  .lg-loop { grid-template-columns: minmax(0,1fr); }
+  .lg-loop svg { max-width: 320px; margin: 0 auto; }
+  .lg-wkx, .lg-form, .lg-days3, .lg-ways { grid-template-columns: minmax(0,1fr); }
+  .lg-days3 > div + div, .lg-ways > div + div { border-left: 0; border-top: 1px solid #3A2F3E; padding-left: 0; }
+  .lg-ways > div + div { padding-left: 16px; }
+  .lg-thr { grid-template-columns: 84px repeat(8, minmax(0,1fr)); font-size: 12px; }
+  .lg-lb { height: 170px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-lb .bar, .lg-loop .arc, .lg-loop .lg-si, .lg-thr .s, .lg-groups li { transition: none !important; }
+}
+
+/* Bottom Play banner (owner 2026-12-02): hidden in the HTML; script.js lullDock() slides it up once the hero is gone, hides it while a [data-dock-hide] element is on screen. */
+.lg-dock { position: fixed; left: 50%; bottom: 16px; z-index: 40; width: min(620px, calc(100% - 24px)); margin: 0 !important;
+  transform: translate(-50%, calc(100% + 24px)); opacity: 0; visibility: hidden; padding: 14px 52px 14px 18px;
+  transition: transform .5s var(--ease-calm, ease), opacity .5s, visibility 0s .5s; box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 24%, transparent), color-mix(in srgb, var(--calm) 20%, transparent)), var(--surface); }
+.lg-dock.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .5s var(--ease-calm, ease), opacity .5s; }
+.lg-dock[hidden] { display: none; }
+.lg-dock { flex-wrap: nowrap !important; } .lg-dock > div { flex: 1 1 0 !important; min-width: 0 !important; } .lg-dock > .lg-gp { flex: none !important; }
+.lg-dock .ico { width: 44px; height: 44px; } .lg-dock b { font-size: 18px; } .lg-dock span { font-size: 14px; }
+.lg-dock .lg-gp img { height: 48px; }
+.lg-dock .x { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--text3); font-size: 22px; cursor: pointer; }
+.lg-dock .x:hover { color: var(--text); }
+@media (max-width: 640px) {
+  .lg-dock { bottom: 8px; padding: 10px 44px 10px 12px; gap: 10px; }
+  .lg-dock span { display: none; } .lg-dock b { font-size: 15px; } .lg-dock .ico { width: 36px; height: 36px; }
+  .lg-dock .lg-gp img { height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .lg-dock, .lg-dock.on { transition: none; } }
+.lg-inst .lg-pop { margin: 0 !important; }
+.lg-flag a { color: var(--text); }

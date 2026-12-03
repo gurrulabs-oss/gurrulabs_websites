@@ -232,6 +232,25 @@
   //    formulas below mirror build.mjs (lgLevel, lgClock, lgVol). No audio anywhere. Phones (no hover, ≤ 760 px) and
   //    prefers-reduced-motion: no intro move and no reveals; only what the reader drags or taps changes.
   if (document.body.classList.contains('lg-page')) lullGuide();
+  if ($('[data-dock]')) lullDock(); // bottom Play banner: every Lull page (guides, program pages, app page)
+
+  // Bottom Play banner (T-039). build.mjs renders it `hidden`; it slides up once the hero has scrolled away and is hidden again while any
+  // [data-dock-hide] element (closing band, mid-article Play row, the app page's hero Play row) is on screen, so it never covers a Play badge.
+  // The x button hides it for the rest of the visit (sessionStorage, no analytics event); the slide-up transition is off under reduced motion (CSS).
+  function lullDock() {
+    const d = $('[data-dock]'), hero = $('.lg-hero, .p-hero'), x = $('.x', d);
+    let off = false; try { off = sessionStorage.getItem('lgDockOff') === '1'; } catch { /* sandboxed frame: storage may throw */ }
+    if (off) { d.hidden = true; return; }
+    if (!hero || !('IntersectionObserver' in window)) return; // stays hidden: no banner is better than one that cannot hide
+    d.hidden = false;
+    let past = false; const over = new Set();
+    const show = () => d.classList.toggle('on', past && !over.size);
+    new IntersectionObserver(([e]) => { past = !e.isIntersecting && e.boundingClientRect.top < 0; show(); }).observe(hero);
+    const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? over.add(e.target) : over.delete(e.target)); show(); });
+    $$('[data-dock-hide]').forEach(el => io.observe(el));
+    x.addEventListener('click', () => { d.hidden = true; d.classList.remove('on'); try { sessionStorage.setItem('lgDockOff', '1'); } catch { /* ignore */ } });
+    d.addEventListener('keydown', e => { if (e.key === 'Escape') x.click(); });
+  }
 
   function lullGuide() {
     const still = !motion || matchMedia('(hover: none), (max-width: 760px)').matches;
@@ -247,6 +266,43 @@
       addEventListener('scroll', mark, { passive: true }); mark();
     }
     $$('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));
+
+    // ── T-039 instruments (CBT page, 8-week program, week 1 lessons). Markup-driven: data-lb, data-loop, data-tr, .lg-form, .lg-thr; build.mjs renders the final frame.
+    //    Each plays once (when it scrolls into view) and then only moves where the reader touches it; `still` (reduced motion, phones) shows final frames and nothing else.
+    // dots gather and circle arrows draw: they sit in the hero (already on screen), so re-arm them to let them play once
+    if (!still) $$('.lg-inst .lg-loop, .lg-inst .lg-pop').forEach(e => { e.classList.remove('in'); void e.offsetWidth; seen([e], t => setTimeout(() => t.classList.add('in'), 350)); });
+    // loudness stays fixed, bother is movable
+    $$('[data-lb]').forEach(f => {
+      const Z = JSON.parse(f.dataset.lb), r = $('.lg-range', f), bar = $('.bt .bar', f), num = $('.bt .bar b', f), read = $('.lg-read', f);
+      const set = v => { bar.style.setProperty('--h', v); num.innerHTML = `${v}<small>/10</small>`; const z = Z.z.find(([max]) => v <= max);
+        read.innerHTML = `<b>${z[1]}</b>${z[2]}`; r.setAttribute('aria-valuetext', tpl(Z.vt, { v, z: z[1] })); r.style.setProperty('--v', v * 10); };
+      let touched = false;
+      r.addEventListener('input', () => { touched = true; set(+r.value); });
+      if (still) return;
+      const end = +r.value, start = +$('.ld .bar', f).style.getPropertyValue('--h'); // both bars start equal, then bother moves apart once
+      set(start); r.value = start;
+      seen([f], () => setTimeout(() => { if (!touched) { r.value = end; set(end); } }, 500));
+    });
+    // the circle: tap a step to read it, toggle shows where the program steps in
+    $$('[data-loop]').forEach(f => {
+      const info = JSON.parse(f.dataset.loop), out = $('.lg-loopx', f), nodes = $$('.nd', f);
+      const pick = i => { nodes.forEach((n, j) => n.setAttribute('aria-pressed', i === j)); $('b', out).textContent = info[i][0]; $('p', out).innerHTML = info[i][1]; };
+      nodes.forEach((n, i) => { n.addEventListener('click', () => pick(i)); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(i); } }); });
+      const t = $('.lg-tgl', f);
+      if (t) t.addEventListener('click', () => { const on = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', on); $('.lg-loop', f).classList.toggle('lg-stepon', on); });
+    });
+    // "map your own circle": nothing is saved or sent (no storage, no network); Clear empties the boxes
+    $$('.lg-form [data-clear]').forEach(b => b.addEventListener('click', () => $$('textarea', b.closest('.lg-form')).forEach(t => { t.value = ''; })));
+    // tense (5 s) and let go (35 s): scrub one round; the 12 muscle groups light up once, in order
+    $$('[data-tr]').forEach(f => {
+      const D = JSON.parse(f.dataset.tr), r = $('.lg-range', f), bar = $('.lg-trbar', f), read = $('.lg-read', f), gs = $$('.lg-groups li', f);
+      const set = n => { const t = n < 5, A = t ? D.tense : D.let; bar.style.setProperty('--p', n / 40 * 100); r.style.setProperty('--v', n / 40 * 100);
+        read.innerHTML = `<b>${tpl(A[0], { s: t ? n : n - 5 })}</b>${A[1]}`; r.setAttribute('aria-valuetext', tpl(D.vt[t ? 0 : 1], { s: n })); };
+      r.addEventListener('input', () => set(+r.value));
+      if (still) return;
+      gs.forEach(g => g.classList.remove('on'));
+      seen([$('.lg-groups', f)], () => gs.forEach((g, i) => setTimeout(() => { gs.forEach(x => x.classList.remove('on')); g.classList.add('on'); if (i === gs.length - 1) setTimeout(() => gs.forEach(x => x.classList.add('on')), 500); }, i * 260)));
+    });
 
     const H = JSON.parse($('#lg-hero')?.textContent || 'null'), room = $('[data-hero]');
     if (!H || !room) return;

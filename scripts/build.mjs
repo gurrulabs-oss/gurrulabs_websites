@@ -8,7 +8,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE, LOCALES, HREFLANG, PAGES, path, url } from './pages.mjs';
 import { CASE, COMMON, LANDING, PAGES as CP } from './cyberpunk-content.mjs'; // Cyberpunk Detective pages: case JSON + page copy (T-011)
-import { SOURCES as LSRC, COMMON as LC, GUIDES as LG, GUIDE_IDS } from './lull-content.mjs'; // Lull guides + the app page's Guides block (T-012)
+import { SOURCES as LSRC, COMMON as LC, GUIDES as LG, GUIDE_IDS, PROGRAM as LP, PROGRAM_COMMON as LPC, PROGRAM_BLOCK, PROGRAM_SERIES, DOCK } from './lull-content.mjs'; // Lull guides + the app page's Guides block (T-012); CBT/program/lesson pages, program block and bottom Play banner (T-039)
+for (const l of Object.keys(LP)) Object.assign(LG[l] ||= {}, LP[l]); // the program pages render through lullGuide() like the guides: one table per locale
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OG_LOCALE = { en: 'en_US', es: 'es_ES', fr: 'fr_FR', pt: 'pt_BR', de: 'de_DE', it: 'it_IT' };
@@ -2221,7 +2222,7 @@ const PLAY_URL = app => `https://play.google.com/store/apps/details?id=${PKG[app
 const play = (loc, app, cta) => `<a class="gp" href="${PLAY_URL(app)}" target="_blank" rel="noopener" data-cta="${cta}" data-app="${app}"><img src="/assets/play-badge-${loc}.webp" width="594" height="198" alt="${BADGE_ALT[loc]}"></a>`;
 const alternates = p => [...PLOC(p).map(l => `<link rel="alternate" hreflang="${HREFLANG[l]}" href="${url(l, p)}">`), `<link rel="alternate" hreflang="x-default" href="${url('en', p)}">`].join('\n');
 // Path → page id of every page, so script.js reports internal link targets by stable English id, not translated URL
-const PAGE_IDS = `<script type="application/json" id="pages">${JSON.stringify(Object.fromEntries(PAGES.flatMap(p => LOCALES.map(l => [path(l, p), p.dataPage]))))}</script>`;
+const PAGE_IDS = `<script type="application/json" id="pages">${JSON.stringify(Object.fromEntries(PAGES.flatMap(p => LOCALES.filter(l => PLOC(p).includes(l)).map(l => [path(l, p), p.dataPage]))))}</script>`;
 const jsonLd = o => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>`;
 
 // JSON-LD per page type. Names/headlines are the visible h1; dates are the visible <time> values (validator compares).
@@ -2307,7 +2308,7 @@ function header(loc, p, t) {
 
 // Every page links every app (internal links help search engines find the app pages); Pulse pages also list Pulse's tests and guide,
 // Cyberpunk pages their two pages, Lull pages the Lull guides (guide locales only: the de/it Lull page has none)
-const footer = (loc, t, p, h = HUB(loc)) => `<footer><div class="wrap"><div class="fbig" aria-hidden="true">gurrulabs</div><nav class="fapps"><b>${t.apps_word}</b><a href="/${h}/pulse/">Pulse</a>${p?.app === 'pulse' ? PULSE_CONTENT.map((q, i) => `<a href="${path(loc, q)}">${t.foot[i]}</a>`).join('') : ''}<a href="https://www.raffyparenting.com/${h}/">Raffy</a><a href="/${h}/cyberpunk-detective/">Cyberpunk Detective</a>${p?.app === 'cyberpunk-detective' ? CY_CONTENT.map(q => `<a href="${path(loc, q)}">${CP[loc][CYK[q.id]].navName}</a>`).join('') : ''}<a href="/${loc}/lull/">Lull</a>${p?.app === 'lull' && LOCALES.includes(loc) ? LULL_GUIDES.map(q => `<a href="${path(loc, q)}">${LG[loc][LGK[q.id]].nav}</a>`).join('') : ''}</nav><span>© 2026 Gurrulabs · ${t.contact}: <a href="mailto:gurrulabs@gmail.com">gurrulabs@gmail.com</a></span></div></footer>`;
+const footer = (loc, t, p, h = HUB(loc)) => `<footer><div class="wrap"><div class="fbig" aria-hidden="true">gurrulabs</div><nav class="fapps"><b>${t.apps_word}</b><a href="/${h}/pulse/">Pulse</a>${p?.app === 'pulse' ? PULSE_CONTENT.map((q, i) => `<a href="${path(loc, q)}">${t.foot[i]}</a>`).join('') : ''}<a href="https://www.raffyparenting.com/${h}/">Raffy</a><a href="/${h}/cyberpunk-detective/">Cyberpunk Detective</a>${p?.app === 'cyberpunk-detective' ? CY_CONTENT.map(q => `<a href="${path(loc, q)}">${CP[loc][CYK[q.id]].navName}</a>`).join('') : ''}<a href="/${loc}/lull/">Lull</a>${p?.app === 'lull' && LOCALES.includes(loc) ? LULL_GUIDES.filter(q => LG[loc][LGK[q.id]] && !LG[loc][LGK[q.id]].noFoot).map(q => `<a href="${path(loc, q)}">${LG[loc][LGK[q.id]].nav}</a>`).join('') : ''}</nav><span>© 2026 Gurrulabs · ${t.contact}: <a href="mailto:gurrulabs@gmail.com">gurrulabs@gmail.com</a></span></div></footer>`;
 
 // ── Home
 function home(loc) {
@@ -2460,7 +2461,7 @@ function appPage(loc, p) {
         <h1>${a.h1}</h1>
         <p class="sub">${a.sub}</p>
       </div>
-      <div class="cta">${cta('hero')}</div>
+      <div class="cta"${lull ? ' data-dock-hide' : ''}>${cta('hero')}</div>
       <div class="facts">${a.chips.map(chip).join('')}</div>
     </div>
     ${lull ? `<div class="orbbox"><div class="phone"><img src="/assets/lull-tonight.webp" width="540" height="1150" alt="${esc(a.hero_alt)}"></div></div>`
@@ -2475,7 +2476,12 @@ function appPage(loc, p) {
   <section class="blk"><h2>${a.stat_h}</h2>
     <div class="stat"><b>~14%</b><p>${a.stat}</p></div>
   </section>
-${LOCALES.includes(loc) ? `
+${PROGRAM_BLOCK[loc] && LP[loc] ? `
+  <section class="blk l-guides" id="program"><h2>${PROGRAM_BLOCK[loc].h}</h2><p class="lead">${PROGRAM_BLOCK[loc].lead}</p>
+    <div class="lg-rel">${PROGRAM_BLOCK[loc].cards.map(c => `\n      ${lgRel(loc, c)}`).join('')}
+    </div>
+  </section>
+` : ''}${LOCALES.includes(loc) ? `
   <section class="blk l-guides"><h2>${LC[loc].guidesH}</h2><p class="lead">${LC[loc].guidesLead}</p>
     <div class="lg-rel">${GUIDE_IDS.map(k => `\n      ${lgRel(loc, k)}`).join('')}
     </div>
@@ -2498,8 +2504,8 @@ ${header(loc, p, t)}
 
   ${body}
 
-  <section class="band"><div><h2>${a.band[0]}</h2><p>${a.band[1]}</p></div><div>${cta('footer_band')}</div></section>
-</main>
+  <section class="band"${lull ? ' data-dock-hide' : ''}><div><h2>${a.band[0]}</h2><p>${a.band[1]}</p></div><div>${cta('footer_band')}</div></section>
+</main>${lull ? `\n${lgDock(loc, 'lull_app_dock')}` : ''}
 ${footer(loc, t, p)}
 </body>
 </html>
@@ -2944,9 +2950,10 @@ function cyLanding(loc, p) {
 // ── Lull guides (T-012): layout of the approved mockups .lead/designs/T-012/ (guide.css → /lull.css, prefix lg-).
 //    Copy, hero strings and source list live in lull-content.mjs (GUIDES, COMMON as LC, SOURCES as LSRC); this section only adds markup.
 //    Each hero is rendered here in its final frame (no-JS readers see it); script.js lullGuide() makes it interactive from #lg-hero.
-const LGK = Object.fromEntries(GUIDE_IDS.map(id => [`lull-${id}-guide`, id])); // registry id → guide key
+const LGK = { ...Object.fromEntries(GUIDE_IDS.map(id => [`lull-${id}-guide`, id])), ...Object.fromEntries(PAGES.filter(p => p.lkey).map(p => [p.id, p.lkey])) }; // registry id → guide / program page key
+const LGID = Object.fromEntries(Object.entries(LGK).map(([id, k]) => [k, id]));
 const LULL_GUIDES = PAGES.filter(p => p.id in LGK); // registry order = footer order
-const lgTo = (loc, k) => k === 'app' ? `/${loc}/lull/` : path(loc, byId[`lull-${k}-guide`]);
+const lgTo = (loc, k) => k === 'app' ? `/${loc}/lull/` : path(loc, byId[LGID[k]]);
 const lgCol = c => c === 'white' ? '#F3EAE4' : c === 'dim' ? '#2C2330' : `var(--${c})`;
 // Placeholders → markup: [[id id]] numbered source badges (position in g.sources), href="@key" internal links. noRefs drops the badges (JSON-LD text).
 function lgT(loc, g, s, noRefs = false) {
@@ -2954,17 +2961,23 @@ function lgT(loc, g, s, noRefs = false) {
     const n = g.sources.indexOf(k) + 1;
     if (!n) throw new Error(`lull-content: [[${k}]] is not in the sources of "${g.slug}"`);
     return `<a class="lg-n" href="#src-${k}">${n}</a>`;
-  }).join('')).replace(/href="@(\w+)"/g, (_, k) => `href="${lgTo(loc, k)}"`);
+  }).join('')).replace(/href="@(\w+)(#\w+)?"/g, (_, k, h = '') => `href="${lgTo(loc, k)}${h}"`);
 }
 const lgDeep = (o, f) => typeof o === 'string' ? f(o) : Array.isArray(o) ? o.map(x => lgDeep(x, f)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, lgDeep(v, f)])) : o;
 const tpl = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 const lgPlay = (loc, cta) => `<a class="lg-gp" href="${PLAY_URL('lull')}" target="_blank" rel="noopener" data-cta="${cta}" data-app="lull"><img src="/assets/play-badge-${loc}.webp" width="594" height="198" alt="${BADGE_ALT[loc]}"></a>`;
+// Bottom Play banner (T-039), same on every Lull page. Hidden in the HTML (`hidden`); script.js lullDock() shows it after the hero scrolls away,
+// hides it while any [data-dock-hide] element (closing band, mid-article Play row, app page hero Play row) is on screen. cta = lull_<kind>_dock.
+const lgDock = (loc, cta) => { const d = DOCK[loc];
+  return `<aside class="lg-push lg-dock" data-dock hidden aria-label="${esc(d.label)}">${LG_PUSH_ICO}<div><b>${d.title}</b><span>${d.line}</span></div>${lgPlay(loc, cta)}<button class="x" type="button" aria-label="${esc(d.close)}">×</button></aside>`; };
 
 // Drawings (schematics only, no text). Tip icons (24 grid, inner markup), sound-card waves (120×40), devices (64×36), sibling mini schematics (132×72).
 const TIP_ICON = {
   wave: '<path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', up: '<path d="M4 20h16M6 20V10h12v10M9 10V6h6v4"/>',
   vol: '<path d="M3 12h4l4-5v10l-4-5M15 9c1.5 1.5 1.5 4.5 0 6"/>', flat: '<path d="M3 12h18"/>', shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
   timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 3h6"/>',
+  waves: '<path d="M5 12c2-3 4-3 7 0s5 3 7 0"/><path d="M5 17c2-3 4-3 7 0s5 3 7 0"/>', relax: '<path d="M5 12c2-3 4-3 7 0s5 3 7 0"/>',
+  focus: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>', clock: '<path d="M12 4v8l5 3"/><circle cx="12" cy="12" r="9"/>',
 };
 const WAVE = {
   white: 'M2 20l3-9 3 17 3-14 3 12 3-16 3 14 3-10 3 13 3-15 3 16 3-12 3 9 3-14 3 15 3-11 3 12 3-14 3 10 3-8 3 12 3-14 3 11 3-9 3 8 3-4',
@@ -2986,12 +2999,18 @@ const SCHEM = {
   night: '<svg viewBox="0 0 132 72" aria-hidden="true" fill="none"><path d="M10 16 C40 16 70 18 84 22 C100 40 110 56 122 58 V62 H10Z" fill="#A8999D" fill-opacity=".16"/><path d="M10 34 H122" stroke="#F0B48A" stroke-width="2"/><path d="M10 62 H122" stroke="#3A2F3E"/></svg>',
   spikes: '<svg viewBox="0 0 132 72" aria-hidden="true"><g fill="#C9B6E4"><circle cx="16" cy="46" r="3.5"/><circle cx="30" cy="44" r="3.5"/><circle cx="44" cy="47" r="3.5"/><circle cx="72" cy="45" r="3.5"/><circle cx="86" cy="43" r="3.5"/><circle cx="100" cy="46" r="3.5"/><circle cx="114" cy="44" r="3.5"/></g><circle cx="58" cy="24" r="4.5" fill="#F28B9B"/><path d="M10 60 H122" stroke="#3A2F3E"/></svg>',
   earbuds: '<svg viewBox="0 0 132 72" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M40 44 v-8 a26 26 0 0 1 52 0 v8" stroke="#F0B48A" stroke-width="1.8"/><rect x="34" y="38" width="10" height="14" rx="4" stroke="#F0B48A" stroke-width="1.8"/><rect x="88" y="38" width="10" height="14" rx="4" stroke="#F0B48A" stroke-width="1.8"/><rect x="16" y="60" width="100" height="4" rx="2" fill="#2C2330"/><rect x="16" y="60" width="40" height="4" rx="2" fill="#A8D5B0"/></svg>',
+  cbt: '<svg viewBox="0 0 132 72" aria-hidden="true"><rect x="30" y="24" width="24" height="38" rx="5" fill="#F0B48A" fill-opacity=".25" stroke="#F0B48A"/><rect x="78" y="40" width="24" height="22" rx="5" fill="#C9B6E4" fill-opacity=".25" stroke="#C9B6E4"/><path d="M10 62 H122" stroke="#3A2F3E"/></svg>',
+  program: '<svg viewBox="0 0 132 72" aria-hidden="true"><rect x="12" y="34" width="11" height="11" rx="3" fill="#F0B48A"/><g fill="#C9B6E4" fill-opacity=".45"><rect x="26" y="34" width="11" height="11" rx="3"/><rect x="40" y="34" width="11" height="11" rx="3"/><rect x="54" y="34" width="11" height="11" rx="3"/><rect x="68" y="34" width="11" height="11" rx="3"/><rect x="82" y="34" width="11" height="11" rx="3"/><rect x="96" y="34" width="11" height="11" rx="3"/><rect x="110" y="34" width="11" height="11" rx="3"/></g></svg>',
+  loud: '<svg viewBox="0 0 132 72" aria-hidden="true"><rect x="34" y="22" width="22" height="40" rx="5" fill="#F0B48A" fill-opacity=".25" stroke="#F0B48A"/><rect x="76" y="44" width="22" height="18" rx="5" fill="#C9B6E4" fill-opacity=".25" stroke="#C9B6E4"/><path d="M10 62 H122" stroke="#3A2F3E"/></svg>',
+  circle: '<svg viewBox="0 0 132 72" aria-hidden="true" fill="none"><circle cx="66" cy="38" r="24" stroke="#A8999D" stroke-opacity=".6" stroke-dasharray="4 4"/><circle cx="66" cy="14" r="5" fill="#F0B48A"/><circle cx="90" cy="38" r="5" fill="#C9B6E4"/><circle cx="66" cy="62" r="5" fill="#F28B9B"/><circle cx="42" cy="38" r="5" fill="#A8D5B0"/></svg>',
+  relax: '<svg viewBox="0 0 132 72" aria-hidden="true"><rect x="14" y="30" width="14" height="16" rx="3" fill="#F0B48A" fill-opacity=".4"/><rect x="28" y="30" width="90" height="16" rx="3" fill="#C9B6E4" fill-opacity=".18"/><path d="M10 62 H122" stroke="#3A2F3E"/></svg>',
 };
 const LG_RINGS = (rx, w) => `<circle cx="54" cy="54" r="${rx[0]}" fill="none" stroke="#F0B48A" stroke-opacity=".45" stroke-width="${w}"/><circle cx="54" cy="54" r="${rx[1]}" fill="none" stroke="#F0B48A" stroke-opacity=".7" stroke-width="${w}"/><circle cx="54" cy="54" r="${rx[2]}" fill="#F0B48A"/>`;
 const LG_PUSH_ICO = `<svg class="ico" viewBox="20 20 68 68" aria-hidden="true"><rect x="20" y="20" width="68" height="68" rx="16" fill="#17121A" stroke="#3A2F3E"/>${LG_RINGS([27, 18, 9], 2)}</svg>`;
 const LG_WAVE18 = '<svg viewBox="0 0 400 18" preserveAspectRatio="none"><path d="M0 12 C40 4 70 18 110 10 S180 2 220 10 290 18 330 10 380 4 400 10 V18 H0Z" fill="color-mix(in srgb, #C9B6E4 30%, transparent)"/><path d="M0 12 C40 4 70 18 110 10 S180 2 220 10 290 18 330 10 380 4 400 10" fill="none" stroke="#C9B6E4" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>';
 // Sibling guide row (guide "More for nights" list and the app page's Guides block)
-const lgRel = (loc, k) => `<a href="${lgTo(loc, k)}">${SCHEM[k]}<div><b>${LG[loc][k].card[0]}</b><span>${LG[loc][k].card[1]}</span></div></a>`;
+const lgRel = (loc, k) => { const [key, b, sub] = Array.isArray(k) ? k : [k, LG[loc][k].card[0], LG[loc][k].card[1]]; // k = key, or [key, title, line] where the context words the card itself
+  return `<a href="${lgTo(loc, key)}">${SCHEM[key]}<div><b>${b}</b><span>${sub}</span></div></a>`; };
 
 // ── Hero states. The same formulas run in script.js lullGuide() (keep them in step).
 const lgSmooth = x => x * x * (3 - 2 * x);
@@ -3096,6 +3115,78 @@ function lgHero(loc, h) {
     </figure>`;
 }
 
+// ── T-039 program pages: instruments in the shared .lg-inst frame (mockup .lead/designs/T-039/). Data lives in attributes (data-lb, data-loop, data-tr),
+//    the HTML is the final frame (no-JS readers see it); script.js lullGuide() moves each one once and makes it touchable.
+const LG_LOCK = '<svg class="lg-lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+const lpDots = d => `<div class="lg-pop rvon">
+        <div class="lg-dots" role="img" aria-label="${esc(d.aria)}">${Array.from({ length: 100 }, (_, i) => `<i${i < d.bright ? ' class="s"' : i < d.lit ? ' class="t"' : ''} style="--i:${i}"></i>`).join('')}</div>
+        <dl>${d.rows.map(([n, of, dd], i) => `<div class="c${i + 1}"><dt>${n}<small>${of}</small></dt><dd>${dd}</dd></div>`).join('')}</dl>
+      </div>`;
+const lpTicks = a => `<div class="lg-ticks" aria-hidden="true">${a.map(x => `<span>${x}</span>`).join('')}</div>`;
+// Loudness stays put, bother moves (CBT page hero, lesson 1)
+const lpBars = h => { const z = h.zones.find(([max]) => h.value <= max);
+  return `<figure class="lg-inst" data-lb="${esc(JSON.stringify({ z: h.zones, vt: h.vt }))}">
+      <span class="tag">${h.tag}</span>
+      <div class="lg-lb" aria-hidden="true">
+        <div class="ld"><div class="bar" style="--h:${h.loud}"><b>${h.loud}<small>/10</small></b></div></div>
+        <div class="bt"><div class="bar" style="--h:${h.value}"><b>${h.value}<small>/10</small></b></div></div>
+      </div>
+      <div class="lg-lbl" aria-hidden="true"><span>${h.name[0]}<small>${h.name[1]} ${LG_LOCK}</small></span><span>${h.bname[0]}<small>${h.bname[1]}</small></span></div>
+      <figcaption class="lg-ctrl">
+        <div>
+          <label for="lg-bv">${h.label}</label>
+          <input class="lg-range" id="lg-bv" type="range" min="0" max="10" value="${h.value}" style="--v:${h.value * 10}" aria-valuetext="${esc(plain(tpl(h.vt, { v: h.value, z: z[1] })))}" aria-describedby="lg-br">
+          ${lpTicks(h.ticks)}
+        </div>
+        <p class="lg-read" id="lg-br" aria-live="polite"><b>${z[1]}</b>${z[2]}</p>
+      </figcaption>
+    </figure>`; };
+// The attention, stress and sleep circle (lesson 2): arrows draw in order, a node opens its text, a toggle shows where the program steps in
+const LP_NODES = [[160, 50], [270, 160], [160, 270], [50, 160]];
+const LP_ARCS = ['M196 56 A110 110 0 0 1 264 124', 'M264 196 A110 110 0 0 1 196 264', 'M124 264 A110 110 0 0 1 56 196', 'M56 124 A110 110 0 0 1 124 56'];
+const LP_STEPS = [[242, 78, 252, 70], [242, 242, 252, 256], [78, 242, -14, 262], [78, 78, -14, 70]];
+const lpLoop = h => `<figure class="lg-inst" data-loop="${esc(JSON.stringify(h.info))}">
+      <span class="tag">${h.tag}</span>
+      <div class="lg-loop rvon">
+        <svg viewBox="0 0 320 320" role="img" aria-label="${esc(h.aria)}">
+          <defs><marker id="lg-ah" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#A8999D"/></marker></defs>
+          ${LP_ARCS.map((d, k) => `<path class="arc" style="--k:${k}" pathLength="1" marker-end="url(#lg-ah)" d="${d}"/>`).join('\n          ')}
+          ${h.nodes.map(([lines, c], i) => { const [x, y] = LP_NODES[i], y0 = lines.length > 1 ? y - 4 : y + 5;
+            return `<g class="nd" tabindex="0" role="button" aria-pressed="${i === 0}" style="--c:${c}"><circle cx="${x}" cy="${y}" r="34"/>${lines.map((l, n) => `<text x="${x}" y="${y0 + n * 17}">${l}</text>`).join('')}</g>`; }).join('\n          ')}
+          ${h.steps.map((txt, i) => `<g class="lg-si"><circle cx="${LP_STEPS[i][0]}" cy="${LP_STEPS[i][1]}" r="5"/><text x="${LP_STEPS[i][2]}" y="${LP_STEPS[i][3]}">${txt}</text></g>`).join('\n          ')}
+        </svg>
+        <div class="lg-loopx" aria-live="polite"><b>${h.info[0][0]}</b><p>${h.info[0][1]}</p>
+          <button class="lg-tgl" type="button" aria-pressed="false">${h.toggle}</button></div>
+      </div>
+    </figure>`;
+// Tense and release: one 40-second round, 12 muscle groups (all lit in the final frame)
+const lpTr = h => { const s = h.value, t = s < 5;
+  return `<figure class="lg-inst" data-tr="${esc(JSON.stringify({ tense: h.tense, let: h.let, vt: h.vt }))}">
+      <span class="tag">${h.tag}</span>
+      <div class="lg-tr">
+        <div class="lg-trbar" style="--p:${s / 40 * 100}" aria-hidden="true"><span class="t">${h.bar[0]}</span><span class="r">${h.bar[1]}</span><i></i></div>
+        <div class="lg-trax" aria-hidden="true"><span>${h.ax[0]}</span><span>${h.ax[1]}</span></div>
+        <ol class="lg-groups" aria-label="${esc(h.glabel)}">${h.groups.map(g => `<li class="on">${g}</li>`).join('')}</ol>
+      </div>
+      <figcaption class="lg-ctrl">
+        <div><label for="lg-tv">${h.label}</label><input class="lg-range" id="lg-tv" type="range" min="0" max="40" value="${s}" style="--v:${s / 40 * 100}" aria-valuetext="${esc(tpl(h.vt[t ? 0 : 1], { s }))}" aria-describedby="lg-tr">${lpTicks(h.ticks)}</div>
+        <p class="lg-read" id="lg-tr" aria-live="polite"><b>${tpl(t ? h.tense[0] : h.let[0], { s: t ? s : s - 5 })}</b>${t ? h.tense[1] : h.let[1]}</p>
+      </figcaption>
+    </figure>`; };
+const lpWeek = (h, loc) => `<figure class="lg-inst">
+      <span class="tag">${h.tag}</span>
+      <h3>${h.h3}</h3>
+      <div class="lg-wkx"><div><p>${h.p}</p><span class="lg-pill f">${h.pill}</span> <a href="${lgTo(loc, h.link[1].slice(1))}">${h.link[0]}</a></div><dl>${h.dl.map(([dt, dd]) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`).join('')}</dl></div>
+      <p class="lg-cap">${h.cap}</p>
+    </figure>`;
+const lpPop = h => `<figure class="lg-inst">
+      <span class="tag">${h.tag}</span>
+      <h3>${h.h3}</h3>
+      ${lpDots(h)}
+      <p class="lg-cap">${h.cap}</p>
+    </figure>`;
+const LP_HERO = { bars: lpBars, loop: lpLoop, tr: lpTr, week: lpWeek, pop: lpPop };
+
 // ── Body blocks: [kind, data]; t = placeholder resolver for this guide
 function lgBlock(loc, g, [kind, d], t) {
   const C = LC[loc], badges = ids => t(`[[${ids.join(' ')}]]`);
@@ -3112,7 +3203,7 @@ function lgBlock(loc, g, [kind, d], t) {
     case 'night': return `<div class="lg-night rvon">${d.map(([c, time, b, p]) => `
         <div style="--c:${lgCol(c)}"><time>${time}</time><b>${b}</b><p>${t(p)}</p></div>`).join('')}
       </div>`;
-    case 'push': return `<div class="lg-push">${LG_PUSH_ICO}<div><b>${g.push[0]}</b><span>${g.push[1]}</span></div>${lgPlay(loc, 'lull_guide_mid')}</div>`;
+    case 'push': return `<div class="lg-push" data-dock-hide>${LG_PUSH_ICO}<div><b>${g.push[0]}</b><span>${g.push[1]}</span></div>${lgPlay(loc, `lull_${g.cta || 'guide'}_mid`)}</div>`;
     case 'chart': return `<figure class="lg-chart rvon">
         <svg viewBox="0 0 640 210" role="img" aria-labelledby="lg-ch-t">
           <title id="lg-ch-t">${d.title}</title>
@@ -3133,17 +3224,43 @@ function lgBlock(loc, g, [kind, d], t) {
         <caption>${t(d.cap)}</caption>
         <thead><tr>${d.head.map(x => `<th>${x}</th>`).join('')}</tr></thead>
         <tbody>${d.rows.map(([n, pips, lvl, txt, ids]) => `
-          <tr><td>${n}</td><td><span class="lvl">${pips ? `<span class="pips" aria-hidden="true">${[1, 2, 3, 4].map(k => `<i${k <= pips ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}${lvl}</span>${t(txt)}</td><td>${badges(ids)}</td></tr>`).join('')}
+          <tr><td>${t(n)}</td><td><span class="lvl">${pips ? `<span class="pips" aria-hidden="true">${[1, 2, 3, 4].map(k => `<i${k <= pips ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}${lvl}</span>${t(txt)}</td><td>${ids.length ? badges(ids) : ''}</td></tr>`).join('')}
         </tbody>
       </table>`;
-    case 'flag': return `<div class="lg-flag"><div class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>${C.flagK}</div>
+    case 'flag': return `<div class="lg-flag"${d?.gap ? ' style="margin-top:18px"' : ''}><div class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>${g.flag.k || C.flagK}</div>
         <ul>${g.flag.items.map(x => `<li>${x}</li>`).join('')}</ul>
         <p>${t(g.flag.note)}</p>
       </div>`;
     case 'faq': return `<div class="lg-faq">${g.faq.map(([q, a], i) => `
         <details${i ? '' : ' open'}><summary>${q}</summary><p>${t(a)}</p></details>`).join('')}
       </div>
-      <p class="lg-disc">${C.disc}</p>`;
+      <p class="lg-disc">${g.disc || C.disc}</p>`;
+    case 'disc': return `<p class="lg-disc">${g.disc || C.disc}</p>`;
+    // T-039 blocks
+    case 'cap': return `<p class="lg-cap">${t(d)}</p>`;
+    case 'bars': return lpBars(lgDeep(d, t));
+    case 'rel': return `<div class="lg-rel">${d.map(k => lgRel(loc, k)).join('')}</div>`;
+    case 'steps': return `<ol class="lg-steps">${d.map(([b, p]) => `
+        <li><div><b>${b}</b><p>${t(p)}</p></div></li>`).join('')}
+      </ol>`;
+    case 'days3': return `<div class="lg-days3">${d.map(([c, b, m, u, p]) => `
+        <div style="--c:${lgCol(c)}"><b>${b}</b><span class="m">${m}<small>${u}</small></span><p>${t(p)}</p></div>`).join('')}
+      </div>`;
+    case 'ways': return `<div class="lg-ways">${d.map(c => `
+        <div${c.me ? ' class="me"' : ''}>${c.me ? `<span class="me-l">${c.me}</span>` : ''}<b>${c.b}</b><span class="ev"><span class="pips" aria-hidden="true">${[1, 2, 3, 4].map(k => `<i${k <= c.pips ? ' class="on"' : ''}></i>`).join('')}</span>${c.ev}</span><p>${t(c.p)}</p></div>`).join('')}
+      </div>`;
+    case 'thr': return `<div class="lg-thr rvon" role="img" aria-label="${esc(d.aria)}">
+        <span></span>${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<span class="h">${n}</span>`).join('')}${d.rows.map(([name, col, spans], i) => `
+        <span class="n" style="grid-row:${i + 2}">${name}</span>${spans.map(([a, b]) => `<span class="s" style="--c:${col};--r:${i};grid-row:${i + 2};grid-column:${a + 1}/${b + 2}"></span>`).join('')}`).join('')}
+      </div>`;
+    case 'ladder': return `<div class="lg-ladder rvon" role="img" aria-label="${esc(d.aria)}">${d.cols.map(([h, big, label]) => `
+        <div style="--h:${h}%"><b>${esc(big)}</b>${label}</div>`).join('')}
+      </div>`;
+    case 'form': return `<form class="lg-form" onsubmit="return false">${d.fields.map(([b, sub, ex, aria]) => `
+        <label><b>${b}</b>${sub}<textarea placeholder="${esc(ex)}" aria-label="${esc(aria)}"></textarea></label>`).join('')}
+        <div class="foot"><span>${d.foot}</span><button type="button" data-clear>${d.clear}</button></div>
+      </form>`;
+    case 'app': return `<div class="lg-app"><div><b>${d.b}</b><p>${t(d.p)}</p><ul>${d.items.map(x => `<li>${x}</li>`).join('')}</ul></div></div>`;
     case 'sw': return `<div class="lg-sw rvon lg-up">${d.map(([c, w, b, p]) => `
         <div style="--c:${lgCol(c)}"><svg viewBox="0 0 120 40" aria-hidden="true"><path d="${WAVE[w]}"/></svg><b>${b}</b><p>${t(p)}</p></div>`).join('')}
       </div>`;
@@ -3175,39 +3292,41 @@ function lgBlock(loc, g, [kind, d], t) {
 // JSON-LD: Article (headline = visible h1, citation = the sources) + BreadcrumbList + FAQPage (visible FAQ, badges dropped)
 function lgSchema(loc, p) {
   const g = LG[loc][LGK[p.id]], me = url(loc, p);
-  const org = { '@type': 'Organization', name: 'Gurrulabs', url: url(loc, byId.home), logo: `${SITE}/assets/gurrulabs-logo-512.png` };
+  const org = { '@type': 'Organization', name: 'Gurrulabs', url: url(HUB(loc), byId.home), logo: `${SITE}/assets/gurrulabs-logo-512.png` };
   return [
     { '@type': 'Article', headline: g.h1, url: me, inLanguage: HREFLANG[loc], datePublished: p.published, dateModified: p.modified, author: org, publisher: org,
       citation: g.sources.map(k => LSRC[k].url), about: { '@type': 'MobileApplication', name: 'Lull', operatingSystem: 'Android', url: PLAY_URL('lull') } },
-    { '@type': 'BreadcrumbList', itemListElement: [[LC[loc].home, byId.home], ['Lull', byId.lull], [g.nav, p]].map(([name, q], i) => ({ '@type': 'ListItem', position: i + 1, name, item: url(loc, q) })) },
-    { '@type': 'FAQPage', mainEntity: g.faq.map(([q, a]) => ({ '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(lgT(loc, g, a, true)) } })) },
+    { '@type': 'BreadcrumbList', itemListElement: [[LC[loc].home, byId.home], ['Lull', byId.lull], ...(g.parent ? [[LG[loc][g.parent].nav, byId[LGID[g.parent]]]] : []), [g.nav, p]].map(([name, q], i) => ({ '@type': 'ListItem', position: i + 1, name, item: url(q === byId.home ? HUB(loc) : loc, q) })) },
+    ...(g.faq ? [{ '@type': 'FAQPage', mainEntity: g.faq.map(([q, a]) => ({ '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(lgT(loc, g, a, true)) } })) }] : []),
   ];
 }
 
 function lullGuide(loc, p) {
-  const C = LC[loc], g = LG[loc][LGK[p.id]], t = s => lgT(loc, g, s);
+  const g = LG[loc][LGK[p.id]], C = g.cta ? { ...LC[loc], ...LPC[loc] } : LC[loc], t = s => lgT(loc, g, s), cta = k => `lull_${g.cta || 'guide'}_${k}`;
   const article = `<div class="lg-say"><span class="k">${C.say}</span><p>${t(g.say)}</p></div>
 ${g.sections.map(s => `
-      <h2 id="${s.id}">${s.h2}</h2>${s.p ? `\n      <p>${t(s.p)}</p>` : ''}${s.blocks.map(b => `\n      ${lgBlock(loc, g, b, t)}`).join('')}`).join('\n')}
+      <h2 id="${s.id}">${s.h2}</h2>${s.p ? `\n      <p>${t(s.p)}</p>` : ''}${(s.blocks || []).map(b => `\n      ${lgBlock(loc, g, b, t)}`).join('')}`).join('\n')}
 
       <section class="sources lg-src" id="sources" aria-labelledby="src-h"><h2 id="src-h">${C.srcH}</h2><ol>${g.sources.map(k => `
         <li id="src-${k}"><span>${LSRC[k].cite} <a href="${esc(LSRC[k].url)}" rel="noopener" target="_blank">${esc(LSRC[k].url.replace('https://', ''))}</a></span></li>`).join('')}
       </ol><p class="note">${C.srcNote}</p></section>`;
   const words = plain(article.replace(/<section class="sources[\s\S]*$/, '').replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length;
   const meta = `<p class="lg-meta"><span>${C.published} <b><time datetime="${p.published}">${fmtDate(loc, p.published)}</time></b></span><span>${C.checked} <b><time datetime="${p.modified}">${fmtDate(loc, p.modified)}</time></b></span><span>${tpl(C.readMin, { n: Math.max(1, Math.round(words / 200)) })}</span></p>`;
-  const hero = lgDeep(g.hero, s => lgT(loc, g, s));
+  const hero = lgDeep(g.hero, s => lgT(loc, g, s)), prog = g.hero.type in LP_HERO; // prog: T-039 instrument (data in attributes, no #lg-hero)
+  const ser = g.ser ? `<nav class="lg-ser" aria-label="${C.serAria}">${C.serLabel}<ol>${PROGRAM_SERIES.map((k, i) => i + 1 === g.ser ? `<li><span aria-current="page">${i + 1}</span></li>` : `<li><a href="${lgTo(loc, k)}">${i + 1}</a></li>`).join('')}</ol></nav>\n    ` : '';
+  const crumb = g.parent ? `<a href="${lgTo(loc, g.parent)}">${LG[loc][g.parent].nav}</a><span aria-hidden="true">/</span>` : '';
   return `${head(loc, p)}
 <body class="app-lull lg-page" data-page="${p.dataPage}" data-locale="${loc}">
 ${header(loc, p, T[loc])}
 <main class="wrap">
-  <nav class="lg-bc" aria-label="${C.bc}"><a href="/${loc}/">${C.home}</a><span aria-hidden="true">/</span><a href="/${loc}/lull/">Lull</a><span aria-hidden="true">/</span><span aria-current="page">${g.nav}</span></nav>
+  <nav class="lg-bc" aria-label="${C.bc}"><a href="/${HUB(loc)}/">${C.home}</a><span aria-hidden="true">/</span><a href="/${loc}/lull/">Lull</a><span aria-hidden="true">/</span>${crumb}<span aria-current="page">${g.nav}</span></nav>
 
   <section class="lg-hero">
-    <h1>${g.h1}</h1>
+    ${ser}${g.kick ? `<p class="lg-kick">${g.kick}</p>\n    ` : ''}<h1>${g.h1}</h1>
     <p class="lede">${t(g.lede)}</p>
     ${meta}
 
-    ${lgHero(loc, hero)}
+    ${prog ? LP_HERO[g.hero.type](hero, loc) : lgHero(loc, hero)}
   </section>
 
   <div class="lg-body">
@@ -3217,19 +3336,20 @@ ${header(loc, p, T[loc])}
 
     <aside class="lg-rail" aria-label="${C.onPage}"><b>${C.onPage}</b>
       <ol>${g.sections.map(s => `<li><a href="#${s.id}">${s.toc}</a></li>`).join('')}<li><a href="#sources">${C.srcH}</a></li></ol>
-      <div class="lg-side"><b>${C.side[0]}</b>${C.side[1]}<br>${lgPlay(loc, 'lull_guide_rail')}</div>
+      <div class="lg-side"><b>${(g.side || C.side)[0]}</b>${(g.side || C.side)[1]}<br>${lgPlay(loc, cta('rail'))}</div>
     </aside>
   </div>
 
-  <section class="lg-more" aria-labelledby="more-h"><h2 id="more-h">${C.moreH}</h2>
+  <section class="lg-more" aria-labelledby="more-h"><h2 id="more-h">${g.moreH || C.moreH}</h2>
     <div class="lg-rel">${g.related.map(k => `\n      ${lgRel(loc, k)}`).join('')}
     </div>
   </section>
 
-  <section class="lg-band"><div class="orb" aria-hidden="true"><svg viewBox="20 20 68 68">${LG_RINGS([29, 19, 9], 1.6)}</svg></div><div><h2>${C.band[0]}</h2><p>${C.band[1]}</p></div>${lgPlay(loc, 'lull_guide_band')}</section>
+  <section class="lg-band" data-dock-hide><div class="orb" aria-hidden="true"><svg viewBox="20 20 68 68">${LG_RINGS([29, 19, 9], 1.6)}</svg></div><div><h2>${g.band ? g.band[0] : C.band[0]}</h2><p>${g.band ? g.band[1] : C.band[1]}</p></div>${lgPlay(loc, cta('band'))}</section>
 </main>
-${footer(loc, T[loc], p)}
-<script type="application/json" id="lg-hero">${JSON.stringify(hero).replace(/</g, '\\u003c')}</script>
+${lgDock(loc, cta('dock'))}
+${footer(loc, T[loc], p)}${prog ? '' : `
+<script type="application/json" id="lg-hero">${JSON.stringify(hero).replace(/</g, '\\u003c')}</script>`}
 </body>
 </html>
 `;
