@@ -15,7 +15,7 @@ https://www.gurrulabs.com (GitHub Pages; `gurrulabs.com` redirects to `www`). Se
 | Pulse | `com.gurrulabs.pulse` | live on Play | `pulse` · `~/AndroidStudioProjects/TimeMaster` | first full page (`/pulse`), browser mini-tests as hook |
 | Raffy | `com.gurrulabs.raffy` | live on Play | `raffy-app`, `raffy-web` | card linking to raffyparenting.com (its own SEO site) |
 | Cyberpunk Detective | `com.gurrulabs.miniaicrimes` | live on Play | `cyberpunk-detective` · `~/AndroidStudioProjects/miniaicrimes` | card + page |
-| Lull | `com.gurrulabs.lull` | on Play (2026-11-25) | `lull` · `~/Desktop/Personal/lull` | card + app page with the Play CTA; pages en/es/fr/pt/de/it (de/it link home, other apps and footer to the EN pages); 5 guides en/es/fr/pt (T-012), each with 3 Play badges linking `https://play.google.com/store/apps/details?id=com.gurrulabs.lull` (`script.js` adds the referrer) |
+| Lull | `com.gurrulabs.lull` | on Play (2026-11-25) | `lull` · `~/Desktop/Personal/lull` | card + app page with the Play CTA; pages en/es/fr/pt/de/it (de/it link home, other apps and footer to the EN pages); 5 guides en/es/fr/pt (T-012) + CBT page, 8-week program page and 3 week 1 lessons (T-039, en first), each with 3 Play badges linking `https://play.google.com/store/apps/details?id=com.gurrulabs.lull` (`script.js` adds the referrer) |
 
 Not on the site: Lumen (personal TV launcher), El Feed, RadarMotor (newsletter), SantaFe, Precios.
 Play URL: `https://play.google.com/store/apps/details?id=<package>`.
@@ -39,6 +39,11 @@ Play URL: `https://play.google.com/store/apps/details?id=<package>`.
     `locale`, `page` (slug), `result` (only on test result links, `"<verdict> <score>"`).
     Lull guides (T-012) use `cta` = `lull_guide_mid` (mid-article row), `lull_guide_rail` (desktop "On this page" card), `lull_guide_band`
     (end band), always with `data-app="lull"`.
+    T-039 adds a value set per page kind, same four placements each: `lull_cbt_*` (CBT for tinnitus page), `lull_program_*` (8-week program page),
+    `lull_lesson_*` (the three week 1 lessons) with `*` = `mid|rail|band|dock`. Bottom Play banner ("dock", fixed at the foot of the screen after the hero,
+    hidden over any Play row/band, closable for the visit): `lull_guide_dock` on the 5 guides, `lull_app_dock` on the Lull app page, `lull_cbt_dock`,
+    `lull_program_dock`, `lull_lesson_dock` on the new pages. Closing it sends no event. View event ids (dataPage) of the new pages: `lull-cbt`,
+    `lull-program`, `lull-lesson-loudness`, `lull-lesson-circle`, `lull-lesson-relaxation` (event `Gurrulabs Web - Lull Cbt` etc., built by the usual rule).
   - `Gurrulabs Web - Internal Link Clicked` on a link to this site (Play links excluded), props `page`, `locale`, `to`
     (target page id from the `<script id="pages">` path → id map that `build.mjs` puts in every head; same-page `#` links =
     `page`; unmapped path = `unknown`), `zone` (`header|breadcrumb|footer|rail|game`, else the enclosing `<section>`'s id or
